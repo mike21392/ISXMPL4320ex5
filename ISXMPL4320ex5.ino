@@ -18,12 +18,17 @@
  * To test the example, you will need a Modbus Slave. You can use the 
  * pyModSlave software, which is a Modbus TCP/RTU Slave simulator. 
  * Configure the Slave with these values: 
- * Slave Address 1, 19200 baud, Even parity, and 1 Stop bit.
+ * Slave Address 1, 19200 baud, Even parity, 1 Stop bit, and Start Addr 0.
+ *
+ * Jumpers of the Kappa4320Ard for the Arduino UNO:
+ * I2C Speed Selector: 100 kHz. I2C Pullup Voltage: 5 V.
+ *
+ * The result is printed on the Serial Monitor (9600 baud).
  * 
  * More info at:
  * -	Kappa4320Ard Evaluation Board: https://www.inacks.com/kappa4320ard
- * -	IS4320 Datasheet: https://www.inacks.com/is4320
- * -	pyModSlave https://www.sourceforge.net/projects/pymodslave
+ * -	IS4320 product page and datasheet: https://www.inacks.com/is4320
+ * -	pyModSlave: https://sourceforge.net/projects/pymodslave/
  *
  * You can download this Arduino project at: https://github.com/inacks/ISXMPL4320ex5
  */
@@ -42,12 +47,12 @@
 #define RES_STATUS      138
 #define RES_DATA1       139
 
-void writeIS4320Register(uint16_t registerAdressToWrite, uint16_t value) {
+void writeIS4320Register(uint16_t registerAddress, uint16_t value) {
   Wire.beginTransmission(0x14); // I2C address of the IS4320.
 
-  // Send the 16-bit Holding Register address (2 bytes).
-  Wire.write((registerAdressToWrite >> 8) & 0xFF); // High byte.
-  Wire.write(registerAdressToWrite & 0xFF);        // Low byte.
+  // Send the 16-bit address of the IS4320 register (2 bytes).
+  Wire.write((registerAddress >> 8) & 0xFF); // High byte.
+  Wire.write(registerAddress & 0xFF);        // Low byte.
 
   // Send the 16-bit data (2 bytes).
   Wire.write((value >> 8) & 0xFF); // High byte.
@@ -57,17 +62,17 @@ void writeIS4320Register(uint16_t registerAdressToWrite, uint16_t value) {
 }
 
 
-uint16_t readIS4320Register(uint16_t holdingRegisterAddress) {
+uint16_t readIS4320Register(uint16_t registerAddress) {
   uint16_t result; // Variable to store the read data.
   
   Wire.beginTransmission(0x14); // I2C address of the IS4320.
   
-  // Send the 16-bit Holding Register address (2 bytes).
-  Wire.write((holdingRegisterAddress >> 8) & 0xFF); // High byte.
-  Wire.write(holdingRegisterAddress & 0xFF);        // Low byte.
+  // Send the 16-bit address of the IS4320 register (2 bytes).
+  Wire.write((registerAddress >> 8) & 0xFF); // High byte.
+  Wire.write(registerAddress & 0xFF);        // Low byte.
   Wire.endTransmission(false); // Send a repeated start condition.
   
-  // Request 2 bytes from the IS4320 (a full 16-bit Holding Register).
+  // Request 2 bytes from the IS4320 (a full 16-bit register).
   Wire.requestFrom(0x14, 2);  
   result = Wire.read();        // Read high byte.
   result <<= 8;                // Shift to make space for low byte.
@@ -141,13 +146,13 @@ void loop() {
       Serial.println("Broadcast message sent.");
     }
     else if (status == 5) {
-      Serial.println("You configured wrongly the REQ_SLAVE register.");
+      Serial.println("The value in the REQ_SLAVE register is not valid.");
     }
     else if (status == 6) {
-      Serial.println("You configured wrongly the REQ_FC register.");
+      Serial.println("The value in the REQ_FC register is not valid.");
     }
     else if (status == 7) {
-      Serial.println("You configured wrongly the REQ_QTY register.");
+      Serial.println("The value in the REQ_QTY register is not valid.");
     }
     else if (status == 8) {
       Serial.println("There was a Frame Error.");
@@ -166,10 +171,10 @@ void loop() {
       Serial.println("Modbus Exception Code 4: Server Device Failure.");
     }
     else {
-      Serial.println("Unkown Error");
+      Serial.println("Unknown Error");
     }
     
-    // Add a delay to give the Modbus Slave time to respond and avoid stressing it: 
+    // Wait 1 second before the next Request, to avoid stressing the Modbus Slave: 
     delay(1000);
 
 }
